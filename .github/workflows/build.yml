@@ -1,0 +1,58 @@
+name: Build DerpFest gta4xlveu
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+
+    steps:
+      - name: Free up disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /opt/hostedtoolcache/CodeQL
+          sudo docker image prune --all --force
+          df -h
+
+      - name: Set up swap space (16GB)
+        run: |
+          sudo fallocate -l 16G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          free -h
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev libelf-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python3
+
+      - name: Configure Git & Repo tool
+        run: |
+          git config --global user.name "dr3dn0ut"
+          git config --global user.email "dr3dn0ut@users.noreply.github.com"
+          git config --global color.ui false
+          mkdir -p ~/bin
+          curl https://storage.googleapis.com/git-repo-downloads/repo > ~/bin/repo
+          chmod a+x ~/bin/repo
+          echo "$HOME/bin" >> $GITHUB_PATH
+
+      - name: Initialize ROM source & local manifest
+        run: |
+          mkdir -p ~/rom
+          cd ~/rom
+          # Replace the URL/branch below if DerpFest 17 uses a different manifest URL
+          repo init --depth=1 -u https://github.com/LineageOS/android.git -b lineage-24.0 --git-lfs
+          git clone https://github.com/dr3dn0ut/local_manifests.git -b main .repo/local_manifests
+          repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune --force-sync -j$(nproc --all)
+
+      - name: Start baseline build
+        run: |
+          cd ~/rom
+          source build/envsetup.sh
+          lunch lineage_gta4xlveu-userdebug
+          m bacon
