@@ -56,12 +56,19 @@ jobs:
           echo "$HOME/bin" >> $GITHUB_PATH
 
       - name: Initialize ROM source & local manifest
+        env:
+          GIT_TERMINAL_PROMPT: 0
         run: |
           mkdir -p ~/rom
           cd ~/rom
+          echo ">>> [$(date)] Running repo init..."
           repo init --depth=1 -u https://github.com/LineageOS/android.git -b lineage-24.0 --git-lfs
-          git clone https://github.com/dr3dn0ut/local_manifests.git -b main .repo/local_manifests
-          repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune --force-sync -j$(nproc --all)
+          echo ">>> [$(date)] Cloning local_manifests..."
+          git clone --verbose https://github.com/dr3dn0ut/local_manifests.git -b main .repo/local_manifests
+          ls -la .repo/local_manifests
+          echo ">>> [$(date)] Starting repo sync (takes 15-40 mins)..."
+          repo sync -c --no-clone-bundle --no-tags --optimized-fetch --prune --force-sync -j$(nproc --all) --verbose
+          echo ">>> [$(date)] Repo sync DONE! Cleaning objects..."
           rm -rf .repo/project-objects .repo/projects
           df -h
 
