@@ -20,6 +20,8 @@ jobs:
 
       - name: Set up swap space (16GB)
         run: |
+          sudo swapoff -a || true
+          sudo rm -f /swapfile
           sudo fallocate -l 16G /swapfile
           sudo chmod 600 /swapfile
           sudo mkswap /swapfile
